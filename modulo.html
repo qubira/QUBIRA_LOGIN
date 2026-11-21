@@ -1832,10 +1832,20 @@ async function disableTotp() {
 }
 
 function renderSession(user) {
-  const nombre = `${user.nombre || ''} ${user.apellidos || ''}`.trim() || user.username;
-  const iniciales = (user.nombre?.[0] || user.username?.[0] || '?').toUpperCase() + (user.apellidos?.[0] || '').toUpperCase();
-  document.getElementById('session-name').textContent = nombre;
-  document.getElementById('session-role').textContent = user.cargo ? `${user.cargo} · Qubira` : 'Qubira';
+  const [apellidoCuenta, segundoApellidoCuenta] = (user.apellidos || '').trim().split(/\s+/);
+  const { nombre, apellido, segundoApellido, puesto, area } = user.perfilModulo || {
+    nombre: (user.nombre || '').trim().split(/\s+/)[0],
+    apellido: apellidoCuenta,
+    segundoApellido: segundoApellidoCuenta,
+    puesto: user.subcargo,
+  };
+  const inicial = Array.from(segundoApellido || '')[0];
+  const nombreVisible = [nombre, apellido, inicial && `${inicial}.`].filter(Boolean).join(' ')
+    .toLocaleUpperCase('es') || user.username;
+  const iniciales = [nombre, apellido].map(parte => Array.from(parte || '')[0] || '').join('')
+    .toLocaleUpperCase('es') || user.username?.slice(0, 2).toLocaleUpperCase('es') || '—';
+  document.getElementById('session-name').textContent = nombreVisible;
+  document.getElementById('session-role').textContent = [puesto || '—', area || '—'].join(' - ');
   document.getElementById('session-avatar').textContent = iniciales;
 }
 
