@@ -129,6 +129,10 @@
   }
   .login-tab:hover { color: var(--text); }
   .login-tab.tab-active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .login-tab[hidden] { display: none; }
+  .red-info { display: flex; gap: 10px; align-items: flex-start; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; margin-bottom: 16px; }
+  .red-info svg { width: 18px; height: 18px; flex: none; fill: currentColor; margin-top: 1px; }
+  .red-paso { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; margin: -4px 0 14px; }
 
   .face-video-wrap { position: relative; width: 240px; height: 240px; margin: 0 auto 18px; border-radius: 50%; overflow: hidden; background: #111827; }
   .face-video-wrap video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
@@ -251,6 +255,7 @@
           <button type="button" class="login-tab tab-active" id="tab-password">Usuario y contraseña</button>
           <button type="button" class="login-tab" id="tab-face">Reconocimiento facial</button>
           <button type="button" class="login-tab" id="tab-passkey">Passkey</button>
+          <button type="button" class="login-tab" id="tab-red" hidden>Red de empresa</button>
         </div>
 
         <div id="password-panel">
@@ -320,6 +325,41 @@
           <p style="font-size:11.5px; color:var(--text-muted); line-height:1.6; margin-top:14px;">
             ¿Aún no tienes passkey? Entra con usuario y contraseña y regístrala en <strong>Seguridad</strong>.
           </p>
+        </div>
+
+        <div id="red-panel" style="display:none">
+          <div class="red-info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.7 3 3.8 4.7 1 7.5L3 9.6C5.3 7.3 8.5 5.9 12 5.9s6.7 1.4 9 3.7l2-2.1C20.2 4.7 16.3 3 12 3Zm0 5.8c-2.7 0-5.2 1.1-7 2.9l2.1 2.1c1.2-1.3 3-2.1 4.9-2.1s3.7.8 4.9 2.1l2.1-2.1c-1.8-1.8-4.3-2.9-7-2.9Zm0 5.8c-1.1 0-2.2.5-2.9 1.2L12 19l2.9-3.2c-.7-.7-1.8-1.2-2.9-1.2Z"/></svg>
+            <span id="red-info-text">Conectado a la red de la empresa. Este acceso no pide código 2FA.</span>
+          </div>
+
+          <div id="red-step-cred">
+            <p class="red-paso" id="red-paso-text">Ingresa con tu usuario y contraseña.</p>
+            <div class="field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5Zm0 2c-3.87 0-7 2.24-7 5v1h14v-1c0-2.76-3.13-5-7-5Z"/></svg>
+              <input type="text" id="red-user" placeholder="Usuario corporativo" autocomplete="off">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h-1V6a4 4 0 1 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-6 8.73V18h2v-1.27a2 2 0 1 0-2 0ZM10 8V6a2 2 0 1 1 4 0v2h-4Z"/></svg>
+              <input type="password" id="red-pass" placeholder="Contraseña" autocomplete="new-password">
+            </div>
+            <div class="field" id="red-clave-field" style="display:none">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm5.6-4A6 6 0 1 0 12.6 14H17v3h3v-3h2v-4h-9.4Z"/></svg>
+              <input type="password" id="red-clave" placeholder="Clave corporativa de la red" autocomplete="off">
+            </div>
+            <button class="submit" type="button" id="redSubmitBtn">Ingresar</button>
+          </div>
+
+          <div id="red-step-face" style="display:none">
+            <div class="face-video-wrap">
+              <video id="red-video" autoplay muted playsinline></video>
+              <div class="face-video-ring" id="red-video-ring"></div>
+            </div>
+            <p class="face-status face-status--idle" id="red-face-status">Preparando la cámara...</p>
+            <button class="submit" type="button" id="redFaceRetryBtn" style="display:none">Intentar de nuevo</button>
+            <button class="submit" type="button" id="redFaceBackBtn" style="background:#fff;color:var(--text);border:1px solid var(--border);box-shadow:none;margin-top:10px">Volver</button>
+          </div>
+          <div id="redMessage" class="message"></div>
         </div>
 
         <div id="location-panel" style="display:none; text-align:center;">
@@ -632,10 +672,11 @@ tabPasskey.addEventListener('click', showPasskeyPanel);
 faceCancelBtn.addEventListener('click', showPasswordPanel);
 
 function activateTab(tab) {
-  [tabPassword, tabFace, tabPasskey].forEach(t => t.classList.toggle('tab-active', t === tab));
+  [tabPassword, tabFace, tabPasskey, tabRed].forEach(t => t.classList.toggle('tab-active', t === tab));
 }
 
 function showFacePanel() {
+  hideRedPanel();
   passwordPanel.style.display = 'none';
   passkeyPanel.style.display = 'none';
   facePanel.style.display = 'block';
@@ -645,6 +686,7 @@ function showFacePanel() {
 function showPasskeyPanel() {
   faceLoopActive = false;
   stopFaceStream();
+  hideRedPanel();
   passwordPanel.style.display = 'none';
   facePanel.style.display = 'none';
   passkeyPanel.style.display = 'block';
@@ -658,6 +700,7 @@ function showPasskeyPanel() {
 function showPasswordPanel() {
   faceLoopActive = false;
   stopFaceStream();
+  hideRedPanel();
   locationPanel.style.display = 'none';
   facePanel.style.display = 'none';
   passkeyPanel.style.display = 'none';
@@ -803,6 +846,205 @@ async function faceLoop() {
 }
 
 /* ============================================================
+   Red de empresa — solo aparece si esta conexión sale por una red
+   registrada por DST (normalmente la IP fija de la VPN QUBIRA).
+   1. Primer ingreso de la persona en este equipo: usuario + contraseña +
+      clave corporativa. El servidor devuelve un token del equipo que se
+      guarda aquí (por usuario). La sesión no se cierra por inactividad.
+   2. Siguientes ingresos: usuario + contraseña + rostro. La sesión se
+      cierra tras 2 h sin actividad.
+   Nunca pide 2FA.
+   ============================================================ */
+const tabRed          = document.getElementById('tab-red');
+const redPanel        = document.getElementById('red-panel');
+const redInfoText     = document.getElementById('red-info-text');
+const redPasoText     = document.getElementById('red-paso-text');
+const redStepCred     = document.getElementById('red-step-cred');
+const redStepFace     = document.getElementById('red-step-face');
+const redUser         = document.getElementById('red-user');
+const redPass         = document.getElementById('red-pass');
+const redClaveField   = document.getElementById('red-clave-field');
+const redClave        = document.getElementById('red-clave');
+const redSubmitBtn    = document.getElementById('redSubmitBtn');
+const redVideo        = document.getElementById('red-video');
+const redRing         = document.getElementById('red-video-ring');
+const redFaceStatus   = document.getElementById('red-face-status');
+const redFaceRetryBtn = document.getElementById('redFaceRetryBtn');
+const redFaceBackBtn  = document.getElementById('redFaceBackBtn');
+const redMessage      = document.getElementById('redMessage');
+const RED_EQUIPOS_KEY = 'qubira_red_equipos';
+const RED_FACE_MAX_INTENTOS = 8;
+
+let redStream = null, redFaceActivo = false, redFaceIntentos = 0;
+
+function showRedMessage(text, success) {
+  redMessage.textContent = text;
+  redMessage.className = 'message' + (success === true ? ' success' : success === false ? ' error' : '');
+}
+function equiposRed() { try { return JSON.parse(localStorage.getItem(RED_EQUIPOS_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function tokenEquipoRed(username) { return equiposRed()[username] || null; }
+function guardarEquipoRed(username, token) {
+  const m = equiposRed(); m[username] = token;
+  try { localStorage.setItem(RED_EQUIPOS_KEY, JSON.stringify(m)); } catch (_) {}
+}
+function setRedFaceStatus(text, state) {
+  redFaceStatus.textContent = text;
+  redFaceStatus.className = 'face-status face-status--' + (state || 'idle');
+  redRing.className = 'face-video-ring' + (state && state !== 'idle' ? ' ' + state : '');
+}
+function stopRedStream() {
+  redFaceActivo = false;
+  if (redStream) { redStream.getTracks().forEach(t => t.stop()); redStream = null; }
+  redVideo.srcObject = null;
+}
+function hideRedPanel() {
+  stopRedStream();
+  redPanel.style.display = 'none';
+}
+function resetRedPanel() {
+  stopRedStream();
+  redStepFace.style.display = 'none';
+  redStepCred.style.display = 'block';
+  redSubmitBtn.disabled = false;
+  redSubmitBtn.textContent = 'Ingresar';
+  redPasoText.textContent = redClaveField.style.display === 'none'
+    ? 'Ingresa con tu usuario y contraseña.'
+    : 'Primer ingreso en este equipo: escribe también la clave corporativa de la red (te la da DST).';
+}
+function showRedPanel() {
+  faceLoopActive = false;
+  stopFaceStream();
+  passwordPanel.style.display = 'none';
+  facePanel.style.display = 'none';
+  passkeyPanel.style.display = 'none';
+  redPanel.style.display = 'block';
+  activateTab(tabRed);
+  showRedMessage('', null);
+  resetRedPanel();
+  setTimeout(() => redUser.focus(), 50);
+}
+
+// ¿Esta conexión sale por la red de la empresa? Solo entonces aparece la pestaña.
+(async function detectarRedEmpresa() {
+  try {
+    const res = await fetch(`${QR_API_BASE}/api/auth/red/estado`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!data.ok || !data.disponible) return;
+    redInfoText.textContent = `Conectado a la red ${data.red || 'de la empresa'}. Este acceso no pide código 2FA.`;
+    tabRed.hidden = false;
+  } catch (_) { /* sin conexión: la pestaña simplemente no aparece */ }
+})();
+
+tabRed.addEventListener('click', showRedPanel);
+redSubmitBtn.addEventListener('click', () => enviarRed());
+[redUser, redPass, redClave].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') enviarRed(); }));
+redFaceBackBtn.addEventListener('click', () => { showRedMessage('', null); resetRedPanel(); });
+redFaceRetryBtn.addEventListener('click', () => { redFaceRetryBtn.style.display = 'none'; iniciarRostroRed(); });
+
+async function pedirRed(extra) {
+  const username = redUser.value.trim().toLowerCase();
+  const body = { username, password: redPass.value, equipo_token: tokenEquipoRed(username), ...extra };
+  if (redClaveField.style.display !== 'none' && redClave.value) body.clave_red = redClave.value;
+  const res = await fetch(`${QR_API_BASE}/api/auth/red/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { res, data, username };
+}
+
+function entrarConSesionRed(data, username) {
+  stopRedStream();
+  if (data.equipo_token) guardarEquipoRed(username, data.equipo_token);
+  localStorage.setItem('qubira_token', data.token);
+  localStorage.setItem('qubira_user', JSON.stringify(data.user));
+  const aviso = data.metodo === 'red_primera'
+    ? 'Equipo registrado. Tu sesión dura hasta que la cierres.'
+    : `Sesión con cierre tras ${Math.round((data.inactividad_min || 120) / 60)} h sin actividad.`;
+  showRedMessage(`¡Bienvenido, ${data.user.nombre}! ${aviso}`, true);
+  setTimeout(() => showLocationPanel(data.token, data.user), 700);
+}
+
+async function enviarRed() {
+  if (!redUser.value.trim() || !redPass.value) { showRedMessage('Completa usuario y contraseña.', false); return; }
+  if (redClaveField.style.display !== 'none' && !redClave.value) { showRedMessage('Escribe la clave corporativa de la red.', false); return; }
+  redSubmitBtn.disabled = true;
+  redSubmitBtn.textContent = 'Verificando...';
+  showRedMessage('Verificando...', null);
+  try {
+    const { res, data, username } = await pedirRed({});
+    if (data.ok) return entrarConSesionRed(data, username);
+    if (data.necesita === 'clave_red') {
+      redClaveField.style.display = 'block';
+      resetRedPanel();
+      showRedMessage(data.error || 'Escribe la clave corporativa de la red.', res.status === 409 ? null : false);
+      setTimeout(() => redClave.focus(), 50);
+      return;
+    }
+    if (data.necesita === 'rostro') {
+      redStepCred.style.display = 'none';
+      redStepFace.style.display = 'block';
+      showRedMessage('', null);
+      return iniciarRostroRed();
+    }
+    resetRedPanel();
+    showRedMessage(data.error || 'No se pudo ingresar.', false);
+  } catch (err) {
+    console.error('[RED] Error de red:', err);
+    resetRedPanel();
+    showRedMessage('No se pudo conectar con la API.', false);
+  }
+}
+
+async function iniciarRostroRed() {
+  setRedFaceStatus('Cargando reconocimiento facial...', 'idle');
+  try { await loadFaceModels(); }
+  catch (_) { setRedFaceStatus('No se pudo cargar el reconocimiento facial.', 'error'); return; }
+  try {
+    if (!redStream) redStream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 480, facingMode: 'user' }, audio: false });
+  } catch (_) {
+    setRedFaceStatus('No se pudo acceder a la cámara. Revisa los permisos del navegador.', 'error');
+    return;
+  }
+  redVideo.srcObject = redStream;
+  try { await redVideo.play(); } catch (_) {}
+  redFaceActivo = true;
+  redFaceIntentos = 0;
+  setRedFaceStatus('Mira a la cámara...', 'scanning');
+  cicloRostroRed();
+}
+
+async function cicloRostroRed() {
+  if (!redFaceActivo) return;
+  try {
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+    const r = await faceapi.detectSingleFace(redVideo, opts).withFaceLandmarks().withFaceDescriptor();
+    if (r && redFaceActivo) {
+      setRedFaceStatus('Rostro detectado, verificando...', 'detected');
+      const { data, username } = await pedirRed({ descriptor: Array.from(r.descriptor) });
+      if (!redFaceActivo) return;
+      if (data.ok) { setRedFaceStatus('¡Rostro verificado!', 'success'); return entrarConSesionRed(data, username); }
+      if (data.necesita !== 'rostro') {
+        stopRedStream();
+        setRedFaceStatus(data.error || 'No se pudo ingresar.', 'error');
+        if (data.necesita === 'clave_red') { redClaveField.style.display = 'block'; resetRedPanel(); showRedMessage(data.error, false); }
+        return;
+      }
+      redFaceIntentos += 1;
+      if (redFaceIntentos >= RED_FACE_MAX_INTENTOS) {
+        stopRedStream();
+        setRedFaceStatus('No pudimos verificar tu rostro. Revisa la luz e inténtalo de nuevo.', 'error');
+        redFaceRetryBtn.style.display = 'block';
+        return;
+      }
+      setRedFaceStatus('El rostro no coincide, intentando de nuevo...', 'error');
+    }
+  } catch (err) {
+    console.error('[RED] Error en la detección:', err);
+  }
+  if (redFaceActivo) setTimeout(cicloRostroRed, FACE_RETRY_MS);
+}
+
+/* ============================================================
    VERIFICACIÓN Y REGISTRO DE UBICACIÓN GPS
    ============================================================ */
 function showLocationPanel(token, user) {
@@ -816,6 +1058,7 @@ function showLocationPanel(token, user) {
   totpPanel.style.display     = 'none';
   facePanel.style.display     = 'none';
   passkeyPanel.style.display  = 'none';
+  hideRedPanel();
 
   // Mostrar panel de ubicación
   locationPanel.style.display = 'block';
