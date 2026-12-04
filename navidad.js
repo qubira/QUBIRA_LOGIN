@@ -46,6 +46,15 @@
     '.qn-anim2 .qn-cielo i{animation:qx-titila 3.4s ease-in-out infinite}',
     '.qn-monte{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px}',
     '@media (max-width:900px){.qn-arbol{display:none}}',
+    '.page-head .inner{position:relative;isolation:isolate}',
+    '.qn-bosque{position:absolute;right:120px;bottom:-14px;height:calc(100% + 18px);display:flex;align-items:flex-end;gap:2px;z-index:-1;pointer-events:none}',
+    '.qn-bosque .qn-mini{display:block;height:100%}.qn-bosque .qn-mini svg{display:block;height:100%;width:auto}',
+    '.qn-bosque .qn-mini.p{height:68%}.qn-bosque .qn-mini.m{height:82%}',
+    '.qn-regalos{display:flex;align-items:flex-end;gap:3px;margin-left:4px;margin-bottom:6px}',
+    '.agenda-panel{position:relative;isolation:isolate}',
+    '.qn-agenda{position:absolute;left:50%;bottom:14px;width:min(200px,70%);transform:translateX(-50%);opacity:.13;z-index:-1;pointer-events:none}',
+    '.qn-agenda svg{display:block;width:100%;height:auto}',
+    '@media (max-width:760px){.qn-bosque{display:none}}',
   ].join('');
 
   /* ---------- Piezas ---------- */
@@ -110,6 +119,29 @@
     s += '<circle cx="110" cy="32" r="26" fill="url(#' + p + 'g)"/>' +
       '<path d="M110 16l4.6 9.6 10.5 1.4-7.7 7.3 1.9 10.4L110 39.6l-9.3 5.1 1.9-10.4-7.7-7.3 10.5-1.4z" fill="#facc15" stroke="#fde68a" stroke-width="1"/></svg>';
     return s;
+  }
+
+  function regalo(c1, c2, w, h) {
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="6" width="18" height="13" rx="1.5" fill="' + c1 + '"/><rect x="0" y="4" width="20" height="4" rx="1" fill="' + c1 + '" opacity=".85"/>' +
+      '<rect x="8.5" y="4" width="3" height="15" fill="' + c2 + '"/><path d="M10 4C7 0 3 1 5 4M10 4c3-4 7-3 5 0" stroke="' + c2 + '" stroke-width="1.6" fill="none"/></svg>';
+  }
+  function decorarHub() {
+    var inner = document.querySelector('.page-head .inner');
+    if (inner) {
+      var b = document.createElement('div');
+      b.className = 'qn-bosque' + (quieto ? '' : ' qn-anim2'); b.setAttribute('aria-hidden', 'true');
+      b.innerHTML = '<span class="qn-mini p">' + arbolSvg('qnb1') + '</span><span class="qn-mini">' + arbolSvg('qnb2') + '</span>' +
+        '<span class="qn-regalos">' + regalo('#dc2626', '#fde68a', 22, 22) + regalo('#2563eb', '#f8fafc', 17, 17) + regalo('#16a34a', '#fca5a5', 19, 19) + '</span>' +
+        '<span class="qn-mini m">' + arbolSvg('qnb3') + '</span>';
+      inner.appendChild(b);
+    }
+    var ag = document.querySelector('.agenda-panel');
+    if (ag) {
+      var a = document.createElement('div');
+      a.className = 'qn-agenda' + (quieto ? '' : ' qn-anim2'); a.setAttribute('aria-hidden', 'true');
+      a.innerHTML = arbolSvg('qna');
+      ag.appendChild(a);
+    }
   }
 
   function fondoLogin(lado) {
@@ -181,6 +213,7 @@
 
     // Login
     var lado = document.querySelector('.brand-side');
+    decorarHub();
     if (lado) fondoLogin(lado);
     if (lado) { var g = guirnalda(22); g.style.cssText = 'position:absolute;left:0;right:0;top:0;z-index:1'; lado.insertBefore(g, lado.firstChild); }
     gorro(document.querySelector('.brand-side .brand-logo'), 44);
