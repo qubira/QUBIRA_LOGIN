@@ -2295,8 +2295,10 @@ async function doEnterModule(mod) {
   if (!target) return;
   const token = getToken();
   try {
+    // El módulo define con qué área se firman documentos dentro del panel (regla de firmas por módulo)
     const res = await fetch(`${QR_API_BASE}/api/auth/handoff`, {
-      method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modulo: mod }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
