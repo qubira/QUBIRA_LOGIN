@@ -55,6 +55,17 @@
     '.qn-agenda{position:absolute;left:50%;bottom:14px;width:min(200px,70%);transform:translateX(-50%);opacity:.13;z-index:-1;pointer-events:none}',
     '.qn-agenda svg{display:block;width:100%;height:auto}',
     '@media (max-width:760px){.qn-bosque{display:none}}',
+    '.qn-juego{position:absolute;left:470px;right:390px;bottom:-14px;height:70px;z-index:-1;pointer-events:none}',
+    '.qn-mu{position:absolute;bottom:0;width:40px;height:54px;margin-left:-20px;will-change:transform}',
+    '.qn-mu svg{display:block;width:40px;height:54px;overflow:visible}',
+    '.qn-mu .qn-brazo{transform-origin:27px 24px;transition:transform .18s ease-out}',
+    '.qn-mu.tira .qn-brazo{transform:rotate(-70deg)}',
+    '.qn-mu.golpe svg{animation:qn-golpe .45s ease-in-out}',
+    '@keyframes qn-golpe{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}60%{transform:rotate(9deg)}}',
+    '.qn-bola{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;box-shadow:inset -2px -2px 0 #cbd5e1,0 1px 3px rgba(15,23,42,.3)}',
+    '.qn-polvo{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #e2e8f0;animation:qn-polvo .55s ease-out forwards}',
+    '@keyframes qn-polvo{to{transform:translate(var(--dx),var(--dy));opacity:0}}',
+    '@media (max-width:1150px){.qn-juego{display:none}}',
   ].join('');
 
   /* ---------- Piezas ---------- */
@@ -125,6 +136,109 @@
     return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="6" width="18" height="13" rx="1.5" fill="' + c1 + '"/><rect x="0" y="4" width="20" height="4" rx="1" fill="' + c1 + '" opacity=".85"/>' +
       '<rect x="8.5" y="4" width="3" height="15" fill="' + c2 + '"/><path d="M10 4C7 0 3 1 5 4M10 4c3-4 7-3 5 0" stroke="' + c2 + '" stroke-width="1.6" fill="none"/></svg>';
   }
+  /* ---------- Muñecos de nieve que corretean y se lanzan bolas ---------- */
+  function munecoSvg(bufanda, sombrero) {
+    return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
+      '<ellipse cx="20" cy="52.5" rx="13" ry="2" fill="#94a3b8" opacity=".35"/>' +
+      '<g class="qn-brazo2"><path d="M12 25L3 19M5 20.5L2.5 23" stroke="#78350f" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>' +
+      '<circle cx="20" cy="40" r="12.5" fill="#f8fafc" stroke="#cbd5e1"/>' +
+      '<circle cx="20" cy="24.5" r="9" fill="#f8fafc" stroke="#cbd5e1"/>' +
+      '<circle cx="20" cy="12" r="7" fill="#f8fafc" stroke="#cbd5e1"/>' +
+      '<g class="qn-brazo"><path d="M27 24L36 17M34 18.5L36.5 21" stroke="#78350f" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>' +
+      '<circle cx="20" cy="36" r="1.3" fill="#1e293b"/><circle cx="20" cy="41" r="1.3" fill="#1e293b"/><circle cx="20" cy="24" r="1.1" fill="#1e293b"/>' +
+      '<path d="M13 18.5Q20 22 27 18.5L27 20.5Q20 24 13 20.5Z" fill="' + bufanda + '"/><path d="M24 20.5l3 7-2.6.6-2-6.5z" fill="' + bufanda + '"/>' +
+      '<circle cx="18" cy="10.5" r="1.1" fill="#1e293b"/><circle cx="22.5" cy="10.5" r="1.1" fill="#1e293b"/>' +
+      '<path d="M21 13l7 1.2-7 1z" fill="#f97316"/>' +
+      '<path d="M17.5 15.4q2.5 1.4 5 0" stroke="#1e293b" stroke-width=".8" fill="none" stroke-linecap="round"/>' +
+      '<rect x="13" y="5" width="14" height="2" rx="1" fill="' + sombrero + '"/><rect x="15" y="-2" width="10" height="7.5" rx="1" fill="' + sombrero + '"/><rect x="15" y="2.6" width="10" height="1.6" fill="#dc2626"/>' +
+      '</svg>';
+  }
+
+  function juegoNieve(zona) {
+    var A = { el: document.createElement('div'), x: 0, dir: 1, salto: 0 }, B = { el: document.createElement('div'), x: 0, dir: -1, salto: 0 };
+    A.el.className = B.el.className = 'qn-mu';
+    A.el.innerHTML = munecoSvg('#dc2626', '#1e293b');
+    B.el.innerHTML = munecoSvg('#2563eb', '#334155');
+    zona.appendChild(A.el); zona.appendChild(B.el);
+    var W = zona.clientWidth || 300;
+    A.x = W * 0.22; B.x = W * 0.78;
+    var pintar = function (m) {
+      m.el.style.left = m.x + 'px';
+      m.el.style.transform = 'translateY(' + (-m.salto).toFixed(1) + 'px) scaleX(' + m.dir + ')';
+    };
+    pintar(A); pintar(B);
+    if (quieto) return;
+
+    var cola = [], fase = null, t0 = 0, previo = 0;
+    var azar = function (a, b) { return a + Math.random() * (b - a); };
+    var limitar = function (x) { return Math.max(22, Math.min(W - 22, x)); };
+    var mirarse = function () { A.dir = B.x >= A.x ? 1 : -1; B.dir = -A.dir; };
+    function planear() {
+      var r = Math.random();
+      cola.push({ tipo: 'pasear', dur: azar(1.2, 2.2), ma: limitar(azar(W * 0.05, W * 0.45)), mb: limitar(azar(W * 0.55, W * 0.95)) });
+      cola.push({ tipo: 'lanzar', de: r < 0.5 ? A : B, a: r < 0.5 ? B : A });
+      cola.push({ tipo: 'lanzar', de: r < 0.5 ? B : A, a: r < 0.5 ? A : B });
+      if (Math.random() < 0.65) cola.push({ tipo: 'perseguir', dur: azar(2.2, 3.2), caza: Math.random() < 0.5 ? A : B });
+    }
+    function mover(m, meta, vel, dt, t) {
+      var d = meta - m.x;
+      if (Math.abs(d) < 1.5) { m.salto = Math.max(0, m.salto - dt * 40); return true; }
+      m.dir = d > 0 ? 1 : -1;
+      m.x += Math.sign(d) * Math.min(Math.abs(d), vel * dt);
+      m.salto = Math.abs(Math.sin(t * 11 + (m === A ? 0 : 1.3))) * 4;
+      return false;
+    }
+    function polvo(x, y) {
+      for (var i = 0; i < 7; i++) {
+        var p = document.createElement('i'); p.className = 'qn-polvo';
+        var ang = Math.random() * 6.28, dist = 8 + Math.random() * 12;
+        p.style.left = x + 'px'; p.style.bottom = y + 'px';
+        p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px'); p.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+        zona.appendChild(p); setTimeout(function (q) { return function () { q.remove(); }; }(p), 600);
+      }
+    }
+    function cuadro(ahora) {
+      var t = ahora / 1000, dt = Math.min(0.05, previo ? t - previo : 0); previo = t;
+      W = zona.clientWidth || W;
+      if (!fase) { if (!cola.length) planear(); fase = cola.shift(); t0 = t; fase.listo = false; }
+      var e = t - t0;
+      if (fase.tipo === 'pasear') {
+        var la = mover(A, fase.ma, 48, dt, t), lb = mover(B, fase.mb, 48, dt, t);
+        if (e > fase.dur || (la && lb && e > 0.6)) { mirarse(); fase = null; }
+      } else if (fase.tipo === 'lanzar') {
+        var de = fase.de, a = fase.a;
+        if (!fase.bola) {
+          mirarse(); de.salto = 0; a.salto = 0;
+          de.el.classList.add('tira');
+          fase.bola = document.createElement('i'); fase.bola.className = 'qn-bola'; fase.bola.style.display = 'none'; zona.appendChild(fase.bola);
+          fase.x0 = de.x + de.dir * 14; fase.x1 = a.x - de.dir * 4; fase.dur = Math.max(0.45, Math.abs(fase.x1 - fase.x0) / 260);
+        }
+        var v = (e - 0.22) / fase.dur; // primero levanta el brazo
+        if (v >= 0) {
+          if (v > 0.15) de.el.classList.remove('tira');
+          var k = Math.min(1, v), bx = fase.x0 + (fase.x1 - fase.x0) * k, by = 36 + Math.sin(k * Math.PI) * 26 - k * 2;
+          fase.bola.style.display = ''; fase.bola.style.left = bx + 'px'; fase.bola.style.bottom = by + 'px';
+          if (v >= 1 && !fase.listo) {
+            fase.listo = true; fase.bola.remove(); polvo(fase.x1, 40);
+            a.el.classList.remove('golpe'); void a.el.offsetWidth; a.el.classList.add('golpe');
+            fase.fin = t + 0.6;
+          }
+        }
+        if (fase.listo && t > fase.fin) { a.el.classList.remove('golpe'); fase = null; }
+      } else if (fase.tipo === 'perseguir') {
+        var caza = fase.caza, huye = caza === A ? B : A;
+        if (fase.meta == null) fase.meta = caza.x > huye.x ? 22 : W - 22; // el que huye escapa hacia el borde contrario
+        mover(huye, fase.meta, 70, dt, t);
+        var objetivo = huye.x - Math.sign(huye.x - caza.x || 1) * 30;
+        mover(caza, limitar(objetivo), 66, dt, t);
+        if (e > fase.dur || Math.abs(huye.x - fase.meta) < 2) { huye.salto = caza.salto = 0; mirarse(); fase = null; }
+      }
+      pintar(A); pintar(B);
+      requestAnimationFrame(cuadro);
+    }
+    requestAnimationFrame(cuadro);
+  }
+
   function decorarHub() {
     var inner = document.querySelector('.page-head .inner');
     if (inner) {
@@ -134,6 +248,9 @@
         '<span class="qn-regalos">' + regalo('#dc2626', '#fde68a', 22, 22) + regalo('#2563eb', '#f8fafc', 17, 17) + regalo('#16a34a', '#fca5a5', 19, 19) + '</span>' +
         '<span class="qn-mini m">' + arbolSvg('qnb3') + '</span>';
       inner.appendChild(b);
+      var zona = document.createElement('div'); zona.className = 'qn-juego'; zona.setAttribute('aria-hidden', 'true');
+      inner.appendChild(zona);
+      juegoNieve(zona);
     }
     var ag = document.querySelector('.agenda-panel');
     if (ag) {
