@@ -481,30 +481,22 @@
   }
   .section-wrap { width: 100%; max-width: 1200px; margin: 0 auto; }
 
-  /* Reporte de DST para la Presidencia: inicios fuera del perímetro sin revisar */
-  .dst-alerta { flex: none; width: 100%; max-width: 1200px; margin: 0 auto 14px; box-sizing: border-box;
-    border: 1px solid #fecaca; border-left: 5px solid var(--danger); border-radius: 14px;
-    background: linear-gradient(100deg, #fef2f2 0%, #fff 55%); box-shadow: 0 6px 20px rgba(220,38,38,.08);
-    padding: 12px 16px; display: grid; gap: 10px; }
+  /* Reporte de DST para la Presidencia: franja compacta con lo esencial */
+  .dst-alerta { flex: none; width: 100%; max-width: 1200px; margin: 0 auto 10px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; min-height: 0;
+    border: 1px solid #fecaca; border-left: 4px solid var(--danger); border-radius: 10px; background: #fef2f2; font-size: 12.5px; }
   .dst-alerta[hidden] { display: none; }
-  .dst-alerta__cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .dst-alerta__ico { width: 38px; height: 38px; border-radius: 10px; background: #fee2e2; color: var(--danger); display: grid; place-items: center; flex: none; position: relative; }
-  .dst-alerta__ico::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 0 rgba(220,38,38,.6); animation: dstPulso 1.6s infinite; }
-  @keyframes dstPulso { 70% { box-shadow: 0 0 0 9px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
-  .dst-alerta__txt { flex: 1; min-width: 220px; }
-  .dst-alerta__tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--danger); }
-  .dst-alerta__txt h2 { margin: 1px 0 0; font-size: 15px; font-weight: 800; color: #7f1d1d; }
-  .dst-alerta__txt p { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
-  .dst-alerta__acc { display: flex; gap: 8px; flex-wrap: wrap; }
-  .dst-alerta__btn { border: 0; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--danger); color: #fff; }
+  .dst-alerta__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; animation: dstPulso 1.6s infinite; }
+  @keyframes dstPulso { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.55); } 70% { box-shadow: 0 0 0 7px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+  .dst-alerta__txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #4b5563; }
+  .dst-alerta__txt b { color: #991b1b; }
+  .dst-alerta__tag { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--danger); margin-right: 6px; }
+  .dst-alerta__vivo { font-size: 10px; font-weight: 800; color: #b91c1c; background: #fee2e2; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+  .dst-alerta__btn { flex: none; border: 0; border-radius: 7px; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--danger); color: #fff; }
   .dst-alerta__btn:hover { background: #b91c1c; }
-  .dst-alerta__btn--sec { background: #fff; color: #7f1d1d; border: 1px solid #fecaca; }
-  .dst-alerta__btn--sec:hover { background: #fef2f2; }
-  .dst-alerta__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .dst-alerta__item { background: #fff; border: 1px solid #fee2e2; border-radius: 10px; padding: 8px 10px; font-size: 12px; display: grid; gap: 2px; min-width: 0; }
-  .dst-alerta__item b { font-size: 12.5px; color: #111827; }
-  .dst-alerta__item span { color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dst-alerta__vivo { display: inline-block; font-size: 10px; font-weight: 800; color: #b91c1c; background: #fee2e2; border-radius: 999px; padding: 0 7px; margin-left: 4px; }
+  .dst-alerta__x { flex: none; border: 0; background: none; color: #991b1b; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 1; }
+  .dst-alerta__x:hover { background: #fee2e2; }
+  @media (max-width: 640px) { .dst-alerta__tag { display: none; } }
 
   /* Contenedor en fila: 2 columnas independientes lado a lado */
   .hub-layout {
@@ -2320,26 +2312,16 @@ async function cargarAlertaDst() {
   const firma = `${d.total}:${(d.alertas[0] || {}).id || ''}`;
   if (sessionStorage.getItem(clave) === firma) return; // la ocultó en esta sesión y no hay nada nuevo
   const fecha = iso => new Date(iso).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const lista = d.alertas.slice(0, 3);
+  const u = d.alertas[0] || {};
+  const resumen = `${d.total === 1 ? '1 inicio de sesión fuera del perímetro' : `${d.total} inicios de sesión fuera del perímetro`} sin revisar`;
+  const ultima = u.usuario ? ` · último: ${esc(u.usuario)}, ${esc(fecha(u.fecha))}${u.lugar ? ' · ' + esc(u.lugar) : ''}` : '';
   caja.innerHTML = `
-    <div class="dst-alerta__cab">
-      <span class="dst-alerta__ico" aria-hidden="true">${SEC_ICONS.shield}</span>
-      <div class="dst-alerta__txt">
-        <span class="dst-alerta__tag">Reporte de DST · Alerta alta</span>
-        <h2 id="dst-alerta-tit">${d.total === 1 ? '1 inicio de sesión fuera del perímetro sin revisar' : `${d.total} inicios de sesión fuera del perímetro sin revisar`}</h2>
-        <p>${d.usuarios} ${d.usuarios === 1 ? 'colaborador' : 'colaboradores'}${d.en_vivo ? ` · <b style="color:#b91c1c">${d.en_vivo} con sesión activa ahora</b>` : ''} · últimos 90 días. Revísalos en Alertas Perimetrales: reconoce el movimiento o suspende la cuenta.</p>
-      </div>
-      <div class="dst-alerta__acc">
-        <button type="button" class="dst-alerta__btn" id="dst-alerta-ir">Revisar en DST →</button>
-        <button type="button" class="dst-alerta__btn dst-alerta__btn--sec" id="dst-alerta-ocultar" title="Se oculta hasta que haya una alerta nueva">Ocultar</button>
-      </div>
-    </div>
-    <ul class="dst-alerta__lista">${lista.map(a => `
-      <li class="dst-alerta__item">
-        <b>${esc(a.usuario)}${a.sesion_activa ? '<span class="dst-alerta__vivo">● En vivo</span>' : ''}${a.suspendida ? '<span class="dst-alerta__vivo" style="background:#111827;color:#fff">Suspendida</span>' : ''}</b>
-        <span>${esc(fecha(a.fecha))} · ${esc(a.area || '@' + a.username)}</span>
-        <span title="${esc(a.lugar || '')}">📍 ${esc(a.lugar || 'Ubicación remota')} · ${esc(a.ip || '')}</span>
-      </li>`).join('')}${d.total > lista.length ? `<li class="dst-alerta__item" style="place-content:center;color:#7f1d1d;font-weight:700">+ ${d.total - lista.length} más en DST</li>` : ''}</ul>`;
+    <span class="dst-alerta__dot" aria-hidden="true"></span>
+    <p class="dst-alerta__txt" id="dst-alerta-tit" style="margin:0" title="${esc(resumen)}${u.lugar ? ' · ' + esc(u.lugar) : ''}">
+      <span class="dst-alerta__tag">Reporte DST</span><b>${esc(resumen)}</b>${d.en_vivo ? `<span class="dst-alerta__vivo">● ${d.en_vivo} en vivo</span>` : ''}${ultima}
+    </p>
+    <button type="button" class="dst-alerta__btn" id="dst-alerta-ir">Revisar en DST →</button>
+    <button type="button" class="dst-alerta__x" id="dst-alerta-ocultar" title="Ocultar hasta que haya una alerta nueva" aria-label="Ocultar aviso">×</button>`;
   caja.hidden = false;
   document.getElementById('dst-alerta-ir').addEventListener('click', () => enterModule('DST', 'alertas-perimetrales'));
   document.getElementById('dst-alerta-ocultar').addEventListener('click', () => { sessionStorage.setItem(clave, firma); caja.hidden = true; });
