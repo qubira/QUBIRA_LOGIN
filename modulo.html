@@ -481,6 +481,31 @@
   }
   .section-wrap { width: 100%; max-width: 1200px; margin: 0 auto; }
 
+  /* Reporte de DST para la Presidencia: inicios fuera del perímetro sin revisar */
+  .dst-alerta { flex: none; width: 100%; max-width: 1200px; margin: 0 auto 14px; box-sizing: border-box;
+    border: 1px solid #fecaca; border-left: 5px solid var(--danger); border-radius: 14px;
+    background: linear-gradient(100deg, #fef2f2 0%, #fff 55%); box-shadow: 0 6px 20px rgba(220,38,38,.08);
+    padding: 12px 16px; display: grid; gap: 10px; }
+  .dst-alerta[hidden] { display: none; }
+  .dst-alerta__cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .dst-alerta__ico { width: 38px; height: 38px; border-radius: 10px; background: #fee2e2; color: var(--danger); display: grid; place-items: center; flex: none; position: relative; }
+  .dst-alerta__ico::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 0 rgba(220,38,38,.6); animation: dstPulso 1.6s infinite; }
+  @keyframes dstPulso { 70% { box-shadow: 0 0 0 9px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+  .dst-alerta__txt { flex: 1; min-width: 220px; }
+  .dst-alerta__tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--danger); }
+  .dst-alerta__txt h2 { margin: 1px 0 0; font-size: 15px; font-weight: 800; color: #7f1d1d; }
+  .dst-alerta__txt p { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
+  .dst-alerta__acc { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dst-alerta__btn { border: 0; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--danger); color: #fff; }
+  .dst-alerta__btn:hover { background: #b91c1c; }
+  .dst-alerta__btn--sec { background: #fff; color: #7f1d1d; border: 1px solid #fecaca; }
+  .dst-alerta__btn--sec:hover { background: #fef2f2; }
+  .dst-alerta__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .dst-alerta__item { background: #fff; border: 1px solid #fee2e2; border-radius: 10px; padding: 8px 10px; font-size: 12px; display: grid; gap: 2px; min-width: 0; }
+  .dst-alerta__item b { font-size: 12.5px; color: #111827; }
+  .dst-alerta__item span { color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dst-alerta__vivo { display: inline-block; font-size: 10px; font-weight: 800; color: #b91c1c; background: #fee2e2; border-radius: 999px; padding: 0 7px; margin-left: 4px; }
+
   /* Contenedor en fila: 2 columnas independientes lado a lado */
   .hub-layout {
     display: flex;
@@ -1074,6 +1099,7 @@
   </div>
 
   <main>
+    <section class="dst-alerta" id="dst-alerta" hidden aria-live="polite" aria-labelledby="dst-alerta-tit"></section>
     <div class="section-wrap hub-layout">
       <div class="agenda-panel">
         <div class="agenda-panel__head"><h2>Mi agenda</h2></div>
@@ -2282,8 +2308,46 @@ let pendingGateMod = null;
    entrar: no se vuelve a pedir el código 2FA para abrir los módulos. */
 let sessionAuthMethod = 'password';
 
-async function enterModule(mod) {
+/* Reporte de DST para la Presidencia del Directorio (solo ese cargo lo recibe del servidor) */
+let vistaDstPendiente = null;
+async function cargarAlertaDst() {
+  const caja = document.getElementById('dst-alerta');
+  if (!caja) return;
+  let d;
+  try { d = await secFetch('/api/security/alertas-presidencia'); } catch (_) { return; }
+  if (!d || !d.visible || !d.total) { caja.hidden = true; return; }
+  const clave = 'qb_dst_alerta_oculta';
+  const firma = `${d.total}:${(d.alertas[0] || {}).id || ''}`;
+  if (sessionStorage.getItem(clave) === firma) return; // la ocultó en esta sesión y no hay nada nuevo
+  const fecha = iso => new Date(iso).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const lista = d.alertas.slice(0, 3);
+  caja.innerHTML = `
+    <div class="dst-alerta__cab">
+      <span class="dst-alerta__ico" aria-hidden="true">${SEC_ICONS.shield}</span>
+      <div class="dst-alerta__txt">
+        <span class="dst-alerta__tag">Reporte de DST · Alerta alta</span>
+        <h2 id="dst-alerta-tit">${d.total === 1 ? '1 inicio de sesión fuera del perímetro sin revisar' : `${d.total} inicios de sesión fuera del perímetro sin revisar`}</h2>
+        <p>${d.usuarios} ${d.usuarios === 1 ? 'colaborador' : 'colaboradores'}${d.en_vivo ? ` · <b style="color:#b91c1c">${d.en_vivo} con sesión activa ahora</b>` : ''} · últimos 90 días. Revísalos en Alertas Perimetrales: reconoce el movimiento o suspende la cuenta.</p>
+      </div>
+      <div class="dst-alerta__acc">
+        <button type="button" class="dst-alerta__btn" id="dst-alerta-ir">Revisar en DST →</button>
+        <button type="button" class="dst-alerta__btn dst-alerta__btn--sec" id="dst-alerta-ocultar" title="Se oculta hasta que haya una alerta nueva">Ocultar</button>
+      </div>
+    </div>
+    <ul class="dst-alerta__lista">${lista.map(a => `
+      <li class="dst-alerta__item">
+        <b>${esc(a.usuario)}${a.sesion_activa ? '<span class="dst-alerta__vivo">● En vivo</span>' : ''}${a.suspendida ? '<span class="dst-alerta__vivo" style="background:#111827;color:#fff">Suspendida</span>' : ''}</b>
+        <span>${esc(fecha(a.fecha))} · ${esc(a.area || '@' + a.username)}</span>
+        <span title="${esc(a.lugar || '')}">📍 ${esc(a.lugar || 'Ubicación remota')} · ${esc(a.ip || '')}</span>
+      </li>`).join('')}${d.total > lista.length ? `<li class="dst-alerta__item" style="place-content:center;color:#7f1d1d;font-weight:700">+ ${d.total - lista.length} más en DST</li>` : ''}</ul>`;
+  caja.hidden = false;
+  document.getElementById('dst-alerta-ir').addEventListener('click', () => enterModule('DST', 'alertas-perimetrales'));
+  document.getElementById('dst-alerta-ocultar').addEventListener('click', () => { sessionStorage.setItem(clave, firma); caja.hidden = true; });
+}
+
+async function enterModule(mod, vista) {
   if (!MODULE_TARGETS[mod]) return;
+  vistaDstPendiente = mod === 'DST' ? (vista || null) : null; // sección de DST a abrir tras el traspaso
   if (sessionAuthMethod === 'passkey') return doEnterModule(mod);
   /* Red de empresa: la red corporativa + clave o rostro ya son el segundo
      factor; esa opción de acceso no pide 2FA (decisión de DST). */
@@ -2307,7 +2371,8 @@ async function doEnterModule(mod) {
       return;
     }
     const path = MODULE_HANDOFF_PATH[mod] || '/';
-    window.location.href = `${target}${path}?handoff=${encodeURIComponent(data.code)}`;
+    const vista = mod === 'DST' && vistaDstPendiente ? `&vista=${encodeURIComponent(vistaDstPendiente)}` : '';
+    window.location.href = `${target}${path}?handoff=${encodeURIComponent(data.code)}${vista}`;
   } catch (err) {
     alert('No se pudo conectar con el servidor.');
   }
@@ -2474,6 +2539,7 @@ async function checkMe(token) {
 
   loadAgenda();
   checkMultiSession();
+  cargarAlertaDst();
 
   try {
     await checkMe(token);
